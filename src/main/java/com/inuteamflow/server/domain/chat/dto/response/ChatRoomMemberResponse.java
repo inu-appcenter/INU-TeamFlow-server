@@ -19,7 +19,7 @@ public class ChatRoomMemberResponse {
     @Schema(description = "로그인 아이디", example = "userB")
     private String username;
 
-    @Schema(description = "실제 이름", example = "김철수")
+    @Schema(description = "닉네임", example = "닉네임123")
     private String userNickname;
 
     @Schema(description = "학과")

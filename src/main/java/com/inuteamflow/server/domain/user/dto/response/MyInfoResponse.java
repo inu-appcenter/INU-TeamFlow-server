@@ -25,7 +25,7 @@ public class MyInfoResponse {
     @Schema(description = "학번", example = "202201234")
     private String studentNumber;
 
-    @Schema(description = "이름", example = "홍길동")
+    @Schema(description = "닉네임", example = "닉네임123")
     private String name;
 
     @Schema(description = "권한", example = "USER")
