@@ -5,6 +5,7 @@ import com.inuteamflow.server.domain.user.enums.UserConstants;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -22,7 +23,8 @@ public class UserUpdateRequest {
     private String email;
 
     @NotBlank
-    @Schema(description = "변경할 이름", example = "홍길동")
+    @Size(max = UserConstants.NAME_MAX_LENGTH)
+    @Schema(description = "변경할 닉네임 (중복 불가, 앞뒤 공백 제거)", example = "닉네임123")
     private String name;
 
     @NotNull
@@ -31,6 +33,10 @@ public class UserUpdateRequest {
 
     @Schema(description = "S3 이미지 Key", example = "users/1/profile.png")
     private String imageKey;
+
+    public String getName() {
+        return name != null ? name.strip() : null;
+    }
 
     public String getImageKey() {
         return imageKey != null ? imageKey : UserConstants.DEFAULT_PROFILE_KEY;
