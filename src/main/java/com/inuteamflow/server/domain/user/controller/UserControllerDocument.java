@@ -77,6 +77,13 @@ public interface UserControllerDocument {
                 content =
                         @Content(
                                 mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                schema = @Schema(implementation = ErrorResponse.class))),
+        @ApiResponse(
+                responseCode = "409",
+                description = "닉네임 중복",
+                content =
+                        @Content(
+                                mediaType = MediaType.APPLICATION_JSON_VALUE,
                                 schema = @Schema(implementation = ErrorResponse.class)))
     })
     ResponseEntity<MyInfoResponse> updateMyInfo(
