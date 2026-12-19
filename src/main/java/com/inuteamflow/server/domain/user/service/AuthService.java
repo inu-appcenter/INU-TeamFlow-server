@@ -24,6 +24,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
@@ -51,7 +52,7 @@ public class AuthService {
      *
      * @param request 가입할 사용자 정보
      * @return 가입된 사용자 정보
-     * @throws RestApiException 사용자 이름 또는 이메일이 이미 사용 중인 경우
+     * @throws RestApiException 아이디, 이메일 또는 닉네임이 이미 사용 중인 경우
      */
     @Transactional
     public MyInfoResponse signUp(SignupRequest request) {
@@ -63,10 +64,23 @@ public class AuthService {
             throw new RestApiException(CustomErrorCode.USER_EMAIL_CONFLICT);
         }
 
+        if (userRepository.existsByName(request.getName())) {
+            throw new RestApiException(CustomErrorCode.USER_NAME_CONFLICT);
+        }
+
         User user = User.create(request, bCryptPasswordEncoder.encode(request.getPassword()));
         String imageUrl = s3Service.getImageUrl(user.getImageKey());
 
-        User savedUser = userRepository.save(user);
+        User savedUser;
+        try {
+            savedUser = userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            // 중복 검사 이후 동시 요청이 같은 닉네임을 먼저 저장한 경우
+            if (User.isNameConflict(e)) {
+                throw new RestApiException(CustomErrorCode.USER_NAME_CONFLICT);
+            }
+            throw e;
+        }
         myEventService.createWelcomeEvents(savedUser);
 
         return MyInfoResponse.of(savedUser, imageUrl);

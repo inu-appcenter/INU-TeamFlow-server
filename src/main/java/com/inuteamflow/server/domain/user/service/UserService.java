@@ -34,6 +34,7 @@ import com.inuteamflow.server.global.jwt.refresh.RefreshTokenRepository;
 import com.inuteamflow.server.global.s3.S3Service;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -98,7 +99,7 @@ public class UserService {
      * @param user 로그인한 사용자
      * @param request 수정할 사용자 정보
      * @return 수정된 사용자 정보
-     * @throws RestApiException 사용자를 찾을 수 없는 경우
+     * @throws RestApiException 사용자를 찾을 수 없거나 닉네임이 이미 사용 중인 경우
      */
     @Transactional
     public MyInfoResponse updateMyInfo(User user, UserUpdateRequest request) {
@@ -107,6 +108,10 @@ public class UserService {
                 .findById(user.getUserId())
                 .orElseThrow(() -> new RestApiException(CustomErrorCode.USER_NOT_FOUND));
 
+        if (userRepository.existsByNameAndUserIdNot(request.getName(), requester.getUserId())) {
+            throw new RestApiException(CustomErrorCode.USER_NAME_CONFLICT);
+        }
+
         // 오래된 이미지키를 변경하기 위해 삭제 전 저장
         String oldImageKey = requester.getImageKey();
 
@@ -114,6 +119,16 @@ public class UserService {
         String encodedPassword =
                 StringUtils.hasText(request.getPassword()) ? bCryptPasswordEncoder.encode(request.getPassword()) : null;
         requester.update(request, encodedPassword);
+        try {
+            // 기존 이미지를 지우기 전에 반영해, 저장에 실패하면 이미지도 삭제되지 않게 한다
+            userRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            // 중복 검사 이후 동시 요청이 같은 닉네임을 먼저 저장한 경우
+            if (User.isNameConflict(e)) {
+                throw new RestApiException(CustomErrorCode.USER_NAME_CONFLICT);
+            }
+            throw e;
+        }
 
         // 요청 DTO에 담긴 이미지키가 새로운거라면 기존의 S3의 파일을 삭제
         String newImageKey = requester.getImageKey();

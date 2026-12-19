@@ -258,7 +258,7 @@ public class ChatMessageService {
 
         notificationService.sendChatPush(
                 pushTargetIds, // 푸시를 수신해야 하는 사용자 ID
-                sender.getName(), // 알림 제목: 발신자 실제 이름 (확인 필요)
+                sender.getName(), // 알림 제목: 발신자 닉네임
                 content, // 알림 본문: IMAGE가 아니라면 채팅 내용
                 NotificationType.CHAT,
                 "/chat/" + roomId,

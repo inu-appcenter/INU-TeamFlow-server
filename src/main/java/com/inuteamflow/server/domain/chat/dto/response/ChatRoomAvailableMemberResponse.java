@@ -14,7 +14,7 @@ public class ChatRoomAvailableMemberResponse {
     @Schema(description = "유저 ID", example = "7")
     private Long userId;
 
-    @Schema(description = "실제 이름", example = "홍길동")
+    @Schema(description = "닉네임", example = "닉네임123")
     private String name;
 
     @Schema(description = "학번", example = "202012345")

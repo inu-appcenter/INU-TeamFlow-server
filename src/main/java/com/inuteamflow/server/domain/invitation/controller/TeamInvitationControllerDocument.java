@@ -94,7 +94,7 @@ public interface TeamInvitationControllerDocument {
             @PathVariable Long teamId,
             @Valid @RequestBody TeamInvitationCreateRequest request);
 
-    @Operation(summary = "getCandidates", description = "이름으로 팀 초대 후보와 현재 초대 상태 조회")
+    @Operation(summary = "getCandidates", description = "닉네임으로 팀 초대 후보와 현재 초대 상태 조회")
     @ApiResponses({
         @ApiResponse(
                 responseCode = "200",
@@ -130,7 +130,8 @@ public interface TeamInvitationControllerDocument {
     ResponseEntity<List<InvitationCandidateResponse>> getCandidates(
             @AuthenticationPrincipal UserDetailsImpl userDetails,
             @Parameter(description = "초대 후보를 검색할 팀 ID", required = true, example = "1") @PathVariable Long teamId,
-            @Parameter(description = "검색할 사용자 이름", required = true, example = "손동민") @RequestParam("name") String name);
+            @Parameter(description = "검색할 사용자 닉네임", required = true, example = "닉네임123") @RequestParam("name")
+                    String name);
 
     @Operation(summary = "updateStatus", description = "팀 초대 수락/거절")
     @ApiResponses({
