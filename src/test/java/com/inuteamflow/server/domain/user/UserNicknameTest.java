@@ -2,6 +2,9 @@ package com.inuteamflow.server.domain.user;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.inuteamflow.server.domain.user.dto.request.SignupRequest;
@@ -20,19 +23,28 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 닉네임(name)의 중복 방지, 앞뒤 공백 제거, 길이 제한을 검증한다.
+ * 닉네임(name)의 중복 방지, 앞뒤 공백 제거, 길이 제한과 중복 확인 API를 검증한다.
+ * - 중복 확인 API는 로그인 없이 호출하므로 MockMvc로 인증 정보 없이 요청한다.
  * - 각 테스트는 테스트 트랜잭션 안에서 실행되며 종료 후 롤백된다.
  */
 @SpringBootTest
+@AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
 class UserNicknameTest {
+
+    private static final String CHECK_NAME_URL = "/api/v1/auth/check-name";
+
+    @Autowired
+    private MockMvc mockMvc;
 
     @Autowired
     private AuthService authService;
@@ -113,6 +125,46 @@ class UserNicknameTest {
         assertThat(validator.validate(signupRequest("user", "가".repeat(21))))
                 .extracting(violation -> violation.getPropertyPath().toString())
                 .containsExactly("name");
+    }
+
+    @Test
+    @DisplayName("아무도 쓰지 않는 닉네임이면 로그인 없이 available=true를 반환한다")
+    void checkName_returnsTrueWhenUnused() throws Exception {
+        mockMvc.perform(get(CHECK_NAME_URL).param("name", "새닉네임"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(true));
+    }
+
+    @Test
+    @DisplayName("이미 사용 중인 닉네임이면 available=false를 반환한다")
+    void checkName_returnsFalseWhenUsed() throws Exception {
+        // given
+        createUser("existing", "사용중닉네임");
+
+        // when & then
+        mockMvc.perform(get(CHECK_NAME_URL).param("name", "사용중닉네임"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(false));
+    }
+
+    @Test
+    @DisplayName("중복 확인 시 앞뒤 공백을 제거한 뒤 확인한다")
+    void checkName_stripsName() throws Exception {
+        // given
+        createUser("existing", "사용중닉네임");
+
+        // when & then
+        mockMvc.perform(get(CHECK_NAME_URL).param("name", "  사용중닉네임  "))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(false));
+    }
+
+    @Test
+    @DisplayName("중복 확인할 닉네임이 없거나 비어 있거나 20자를 넘으면 400을 반환한다")
+    void checkName_returnsBadRequestWhenInvalid() throws Exception {
+        mockMvc.perform(get(CHECK_NAME_URL).param("name", "   ")).andExpect(status().isBadRequest());
+        mockMvc.perform(get(CHECK_NAME_URL).param("name", "가".repeat(21))).andExpect(status().isBadRequest());
+        mockMvc.perform(get(CHECK_NAME_URL)).andExpect(status().isBadRequest());
     }
 
     private User createUser(String username, String name) {
