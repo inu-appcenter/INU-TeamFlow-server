@@ -4,14 +4,18 @@ import com.inuteamflow.server.domain.user.dto.request.SignupRequest;
 import com.inuteamflow.server.domain.user.dto.request.UserUpdateRequest;
 import com.inuteamflow.server.domain.user.enums.Department;
 import com.inuteamflow.server.domain.user.enums.Role;
+import com.inuteamflow.server.domain.user.enums.UserConstants;
 import com.inuteamflow.server.global.BaseTimeEntity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Locale;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 
 @Getter
 @Entity
@@ -33,7 +37,7 @@ public class User extends BaseTimeEntity {
     @Column(name = "password", nullable = false)
     private String password;
 
-    @Column(name = "name", nullable = false)
+    @Column(name = "name", nullable = false, unique = true)
     private String name;
 
     @Column(name = "department", nullable = false)
@@ -100,6 +104,18 @@ public class User extends BaseTimeEntity {
         this.name = request.getName();
         this.department = request.getDepartment();
         this.imageKey = request.getImageKey();
+    }
+
+    /**
+     * 저장 실패 원인이 닉네임 unique 제약 위반인지 확인한다.
+     *
+     * @param e 저장 중 발생한 무결성 위반 예외
+     * @return 닉네임 unique 제약 위반이면 true
+     */
+    public static boolean isNameConflict(DataIntegrityViolationException e) {
+        return e.getCause() instanceof ConstraintViolationException cause
+                && cause.getConstraintName() != null
+                && cause.getConstraintName().toLowerCase(Locale.ROOT).contains(UserConstants.NAME_UNIQUE_CONSTRAINT);
     }
 
     public void verifySchool(String studentNumber) {
