@@ -4,6 +4,7 @@ import com.inuteamflow.server.domain.user.dto.request.LoginRequest;
 import com.inuteamflow.server.domain.user.dto.request.SignupRequest;
 import com.inuteamflow.server.domain.user.dto.request.VerifySchoolRequest;
 import com.inuteamflow.server.domain.user.dto.response.MyInfoResponse;
+import com.inuteamflow.server.domain.user.dto.response.NameAvailabilityResponse;
 import com.inuteamflow.server.domain.user.entity.UserDetailsImpl;
 import com.inuteamflow.server.domain.user.service.AuthService;
 import com.inuteamflow.server.global.enums.ClientType;
@@ -16,10 +17,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -65,6 +68,11 @@ public class AuthController implements AuthControllerDocument {
     @PostMapping("/signup")
     public ResponseEntity<MyInfoResponse> signup(@Valid @RequestBody SignupRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.signUp(request));
+    }
+
+    @GetMapping("/check-name")
+    public ResponseEntity<NameAvailabilityResponse> checkNameAvailability(@RequestParam("name") String name) {
+        return ResponseEntity.status(HttpStatus.OK).body(authService.checkNameAvailability(name));
     }
 
     @PostMapping("/verify-school")
