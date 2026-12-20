@@ -3,8 +3,8 @@ package com.inuteamflow.server.domain.user.controller;
 import com.inuteamflow.server.domain.user.dto.request.LoginRequest;
 import com.inuteamflow.server.domain.user.dto.request.SignupRequest;
 import com.inuteamflow.server.domain.user.dto.request.VerifySchoolRequest;
+import com.inuteamflow.server.domain.user.dto.response.AvailabilityResponse;
 import com.inuteamflow.server.domain.user.dto.response.MyInfoResponse;
-import com.inuteamflow.server.domain.user.dto.response.NameAvailabilityResponse;
 import com.inuteamflow.server.domain.user.entity.UserDetailsImpl;
 import com.inuteamflow.server.domain.user.service.AuthService;
 import com.inuteamflow.server.global.enums.ClientType;
@@ -71,8 +71,13 @@ public class AuthController implements AuthControllerDocument {
     }
 
     @GetMapping("/check-name")
-    public ResponseEntity<NameAvailabilityResponse> checkNameAvailability(@RequestParam("name") String name) {
+    public ResponseEntity<AvailabilityResponse> checkNameAvailability(@RequestParam("name") String name) {
         return ResponseEntity.status(HttpStatus.OK).body(authService.checkNameAvailability(name));
+    }
+
+    @GetMapping("/check-username")
+    public ResponseEntity<AvailabilityResponse> checkUsernameAvailability(@RequestParam("username") String username) {
+        return ResponseEntity.status(HttpStatus.OK).body(authService.checkUsernameAvailability(username));
     }
 
     @PostMapping("/verify-school")
