@@ -7,13 +7,13 @@ import lombok.Getter;
 
 @Getter
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-@Schema(description = "닉네임 사용 가능 여부 응답 DTO")
-public class NameAvailabilityResponse {
+@Schema(description = "사용 가능 여부 응답 DTO (닉네임·아이디 중복 확인 공용)")
+public class AvailabilityResponse {
 
     @Schema(description = "사용 가능 여부 (true면 사용 가능, false면 이미 사용 중)", example = "true")
     private boolean available;
 
-    public static NameAvailabilityResponse of(boolean available) {
-        return new NameAvailabilityResponse(available);
+    public static AvailabilityResponse of(boolean available) {
+        return new AvailabilityResponse(available);
     }
 }
