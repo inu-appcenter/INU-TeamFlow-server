@@ -63,6 +63,13 @@ fcm:
 intip:
   base-url: https://portal.inuappcenter.kr
 
+# 운영 환경에서는 API 문서를 외부에 공개하지 않음
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
 ai:
   base-url: https://factchat-cloud.mindlogic.ai/v1/gateway
   api-key: ${AI_SERVER_API_KEY:}
