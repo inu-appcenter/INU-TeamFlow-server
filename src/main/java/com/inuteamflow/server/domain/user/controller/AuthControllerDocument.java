@@ -3,6 +3,7 @@ package com.inuteamflow.server.domain.user.controller;
 import com.inuteamflow.server.domain.user.dto.request.LoginRequest;
 import com.inuteamflow.server.domain.user.dto.request.SignupRequest;
 import com.inuteamflow.server.domain.user.dto.request.VerifySchoolRequest;
+import com.inuteamflow.server.domain.user.dto.response.AvailabilityResponse;
 import com.inuteamflow.server.domain.user.dto.response.MyInfoResponse;
 import com.inuteamflow.server.domain.user.entity.UserDetailsImpl;
 import com.inuteamflow.server.global.exception.error.ErrorResponse;
@@ -21,6 +22,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @Tag(name = "Auth Controller", description = "인증 컨트롤러")
 public interface AuthControllerDocument {
@@ -117,13 +119,58 @@ public interface AuthControllerDocument {
                                 schema = @Schema(implementation = ErrorResponse.class))),
         @ApiResponse(
                 responseCode = "409",
-                description = "아이디 또는 이메일 중복",
+                description = "아이디, 이메일 또는 닉네임 중복",
                 content =
                         @Content(
                                 mediaType = MediaType.APPLICATION_JSON_VALUE,
                                 schema = @Schema(implementation = ErrorResponse.class)))
     })
     ResponseEntity<MyInfoResponse> signup(@Valid @RequestBody SignupRequest request);
+
+    @Operation(
+            summary = "checkNameAvailability",
+            description = "닉네임 사용 가능 여부 확인 (로그인 불필요). 앞뒤 공백을 제거한 뒤 확인하며, 확인 후에도 가입·수정 시 중복이면 409가 발생할 수 있음")
+    @ApiResponses({
+        @ApiResponse(
+                responseCode = "200",
+                description = "확인 성공",
+                content =
+                        @Content(
+                                mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                schema = @Schema(implementation = AvailabilityResponse.class))),
+        @ApiResponse(
+                responseCode = "400",
+                description = "닉네임이 없거나, 비어 있거나, 20자를 넘음",
+                content =
+                        @Content(
+                                mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    ResponseEntity<AvailabilityResponse> checkNameAvailability(
+            @Parameter(description = "확인할 닉네임", required = true, example = "닉네임123") @RequestParam("name") String name);
+
+    @Operation(
+            summary = "checkUsernameAvailability",
+            description = "아이디 사용 가능 여부 확인 (로그인 불필요). 공백 제거 없이 입력값 그대로 확인하며, 확인 후에도 가입 시 중복이면 409가 발생할 수 있음")
+    @ApiResponses({
+        @ApiResponse(
+                responseCode = "200",
+                description = "확인 성공",
+                content =
+                        @Content(
+                                mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                schema = @Schema(implementation = AvailabilityResponse.class))),
+        @ApiResponse(
+                responseCode = "400",
+                description = "아이디가 없거나 비어 있음",
+                content =
+                        @Content(
+                                mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    ResponseEntity<AvailabilityResponse> checkUsernameAvailability(
+            @Parameter(description = "확인할 아이디", required = true, example = "appcenter123") @RequestParam("username")
+                    String username);
 
     @Operation(summary = "verifySchool", description = "학교 인증")
     @ApiResponses({

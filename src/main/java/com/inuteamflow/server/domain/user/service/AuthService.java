@@ -4,10 +4,12 @@ import com.inuteamflow.server.domain.event.service.MyEventService;
 import com.inuteamflow.server.domain.user.dto.request.LoginRequest;
 import com.inuteamflow.server.domain.user.dto.request.SignupRequest;
 import com.inuteamflow.server.domain.user.dto.request.VerifySchoolRequest;
+import com.inuteamflow.server.domain.user.dto.response.AvailabilityResponse;
 import com.inuteamflow.server.domain.user.dto.response.MyInfoResponse;
 import com.inuteamflow.server.domain.user.entity.User;
 import com.inuteamflow.server.domain.user.entity.UserDetailsImpl;
 import com.inuteamflow.server.domain.user.enums.Role;
+import com.inuteamflow.server.domain.user.enums.UserConstants;
 import com.inuteamflow.server.domain.user.repository.SchoolLoginRepository;
 import com.inuteamflow.server.domain.user.repository.UserRepository;
 import com.inuteamflow.server.global.enums.ClientType;
@@ -24,6 +26,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
@@ -51,7 +54,7 @@ public class AuthService {
      *
      * @param request 가입할 사용자 정보
      * @return 가입된 사용자 정보
-     * @throws RestApiException 사용자 이름 또는 이메일이 이미 사용 중인 경우
+     * @throws RestApiException 아이디, 이메일 또는 닉네임이 이미 사용 중인 경우
      */
     @Transactional
     public MyInfoResponse signUp(SignupRequest request) {
@@ -63,13 +66,61 @@ public class AuthService {
             throw new RestApiException(CustomErrorCode.USER_EMAIL_CONFLICT);
         }
 
+        if (userRepository.existsByName(request.getName())) {
+            throw new RestApiException(CustomErrorCode.USER_NAME_CONFLICT);
+        }
+
         User user = User.create(request, bCryptPasswordEncoder.encode(request.getPassword()));
         String imageUrl = s3Service.getImageUrl(user.getImageKey());
 
-        User savedUser = userRepository.save(user);
+        User savedUser;
+        try {
+            savedUser = userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            // 중복 검사 이후 동시 요청이 같은 닉네임을 먼저 저장한 경우
+            if (User.isNameConflict(e)) {
+                throw new RestApiException(CustomErrorCode.USER_NAME_CONFLICT);
+            }
+            throw e;
+        }
         myEventService.createWelcomeEvents(savedUser);
 
         return MyInfoResponse.of(savedUser, imageUrl);
+    }
+
+    /**
+     * 닉네임을 사용할 수 있는지 확인한다.
+     *
+     * <p>가입·수정과 같은 규칙으로 앞뒤 공백을 제거한 뒤 확인한다. 확인 이후 다른 사용자가 먼저 가입할 수 있으므로
+     * 가입·수정 시의 중복 검사를 대신하지 않는다.</p>
+     *
+     * @param name 확인할 닉네임
+     * @return 닉네임 사용 가능 여부
+     * @throws RestApiException 닉네임이 비어 있거나 최대 길이를 넘는 경우
+     */
+    public AvailabilityResponse checkNameAvailability(String name) {
+        String nickname = name.strip();
+        if (nickname.isEmpty() || nickname.length() > UserConstants.NAME_MAX_LENGTH) {
+            throw new RestApiException(CustomErrorCode.COMMON_INVALID_REQUEST);
+        }
+        return AvailabilityResponse.of(!userRepository.existsByName(nickname));
+    }
+
+    /**
+     * 아이디를 사용할 수 있는지 확인한다.
+     *
+     * <p>가입과 같은 규칙으로 공백 제거 없이 입력값 그대로 확인한다. 확인 이후 다른 사용자가 먼저 가입할 수 있으므로
+     * 가입 시의 중복 검사를 대신하지 않는다.</p>
+     *
+     * @param username 확인할 아이디
+     * @return 아이디 사용 가능 여부
+     * @throws RestApiException 아이디가 비어 있는 경우
+     */
+    public AvailabilityResponse checkUsernameAvailability(String username) {
+        if (username.isBlank()) {
+            throw new RestApiException(CustomErrorCode.COMMON_INVALID_REQUEST);
+        }
+        return AvailabilityResponse.of(!userRepository.existsByUsername(username));
     }
 
     /**
