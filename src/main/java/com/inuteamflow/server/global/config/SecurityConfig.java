@@ -31,8 +31,11 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers(HttpMethod.GET, "/api/v1/info-posts/*/recruitments")
-                        .permitAll() // 정보글에 연결된 모집글 목록 (비로그인 조회)
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/info-posts/{infoPostId:\\d+}", // 숫자만 허용해 /me, /scraps는 인증 유지
+                                "/api/v1/info-posts/*/recruitments")
+                        .permitAll() // 정보글 상세, 연결된 모집글 목록 (비로그인 조회)
                         .requestMatchers( // Swagger
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",

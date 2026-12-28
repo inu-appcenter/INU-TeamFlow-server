@@ -55,7 +55,7 @@ public class InfoPostController implements InfoPostControllerDocument {
     public ResponseEntity<InfoPostDetailResponse> getInfoPost(
             @PathVariable Long infoPostId, @AuthenticationPrincipal UserDetailsImpl userDetails) {
         return ResponseEntity.status(HttpStatus.OK)
-                .body(infoPostService.getInfoPost(infoPostId, userDetails.getUser()));
+                .body(infoPostService.getInfoPost(infoPostId, userDetails != null ? userDetails.getUser() : null));
     }
 
     @PostMapping

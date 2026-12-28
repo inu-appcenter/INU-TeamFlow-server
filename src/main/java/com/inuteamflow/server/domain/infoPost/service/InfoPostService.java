@@ -109,8 +109,9 @@ public class InfoPostService {
             authorProfileUrl = s3Service.getImageUrl(author.getImageKey());
         }
 
-        boolean isAuthor = infoPost.isAuthor(user.getUserId());
-        boolean isScrap = infoPostScrapRepository.existsByInfoPostAndUser(infoPost, user);
+        // 비로그인 조회는 user가 null이므로 작성자/스크랩 여부를 false로 내려준다.
+        boolean isAuthor = user != null && infoPost.isAuthor(user.getUserId());
+        boolean isScrap = user != null && infoPostScrapRepository.existsByInfoPostAndUser(infoPost, user);
         Integer recruitmentCount = getRecruitmentCount(infoPost);
 
         return InfoPostDetailResponse.of(

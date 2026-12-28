@@ -74,7 +74,7 @@ public interface InfoPostControllerDocument {
     ResponseEntity<Page<InfoPostSummaryResponse>> getMyInfoPosts(
             @AuthenticationPrincipal UserDetailsImpl userDetails, Pageable pageable);
 
-    @Operation(summary = "getInfoPost", description = "정보글 상세 조회")
+    @Operation(summary = "getInfoPost", description = "정보글 상세 조회 (비로그인 가능, 이때 isAuthor와 isScrap은 false)")
     @ApiResponses({
         @ApiResponse(
                 responseCode = "200",
