@@ -33,11 +33,12 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 정보글에 연결된 모집글 목록 API를 검증한다.
- * - 비로그인 조회, 최신순 고정, 마감 모집글 포함, 페이징, 상세의 연결 개수와 일치 여부를 MockMvc로 확인한다.
+ * - 로그인 필요(학교 인증은 불필요), 최신순 고정, 마감 모집글 포함, 페이징, 상세의 연결 개수와 일치 여부를 MockMvc로 확인한다.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -90,8 +91,8 @@ class InfoPostLinkedRecruitmentTest {
     }
 
     @Test
-    @DisplayName("로그인 없이 조회할 수 있고, 마감 글을 포함해 최신순으로 9개씩 내려준다")
-    void anonymousGetsPagedRecruitmentsNewestFirst() throws Exception {
+    @DisplayName("마감 글을 포함해 최신순으로 9개씩 내려준다")
+    void getsPagedRecruitmentsNewestFirst() throws Exception {
         Team team = saveTeam();
         Recruitment oldest = saveRecruitment(team, "모집 1");
         oldest.close();
@@ -100,7 +101,7 @@ class InfoPostLinkedRecruitmentTest {
         }
         SecurityContextHolder.clearContext();
 
-        mockMvc.perform(get(LIST_URL, infoPost.getInfoPostId()))
+        mockMvc.perform(get(LIST_URL, infoPost.getInfoPostId()).with(loginAs(writer)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(9)))
                 .andExpect(jsonPath("$.content[0].title").value("모집 11"))
@@ -112,7 +113,9 @@ class InfoPostLinkedRecruitmentTest {
                 .andExpect(jsonPath("$.number").value(0))
                 .andExpect(jsonPath("$.size").value(9));
 
-        mockMvc.perform(get(LIST_URL, infoPost.getInfoPostId()).param("page", "1"))
+        mockMvc.perform(get(LIST_URL, infoPost.getInfoPostId())
+                        .with(loginAs(writer))
+                        .param("page", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(2)))
                 .andExpect(jsonPath("$.content[1].title").value("모집 1"))
@@ -127,7 +130,9 @@ class InfoPostLinkedRecruitmentTest {
         saveRecruitment(team, "나중");
         SecurityContextHolder.clearContext();
 
-        mockMvc.perform(get(LIST_URL, infoPost.getInfoPostId()).param("sort", "createdAt,asc"))
+        mockMvc.perform(get(LIST_URL, infoPost.getInfoPostId())
+                        .with(loginAs(writer))
+                        .param("sort", "createdAt,asc"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].title").value("나중"));
     }
@@ -142,11 +147,10 @@ class InfoPostLinkedRecruitmentTest {
         recruitmentRepository.save(recruitment(team, other, "다른 글의 모집"));
         SecurityContextHolder.clearContext();
 
-        mockMvc.perform(get(LIST_URL, infoPost.getInfoPostId()))
+        mockMvc.perform(get(LIST_URL, infoPost.getInfoPostId()).with(loginAs(writer)))
                 .andExpect(jsonPath("$.totalElements").value(2));
         mockMvc.perform(get("/api/v1/info-posts/{infoPostId}", infoPost.getInfoPostId())
-                        .with(authentication(
-                                new UsernamePasswordAuthenticationToken(new UserDetailsImpl(writer), "", null))))
+                        .with(loginAs(writer)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.recruitmentCount").value(2));
     }
@@ -156,7 +160,7 @@ class InfoPostLinkedRecruitmentTest {
     void unknownInfoPostReturnsNotFound() throws Exception {
         SecurityContextHolder.clearContext();
 
-        mockMvc.perform(get(LIST_URL, 999_999L)).andExpect(status().isNotFound());
+        mockMvc.perform(get(LIST_URL, 999_999L).with(loginAs(writer))).andExpect(status().isNotFound());
     }
 
     @Test
@@ -166,6 +170,41 @@ class InfoPostLinkedRecruitmentTest {
 
         mockMvc.perform(get("/api/v1/info-posts/{infoPostId}", infoPost.getInfoPostId()))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("학교 인증을 하지 않은 사용자도 조회할 수 있다")
+    void unverifiedUserCanRead() throws Exception {
+        saveRecruitment(saveTeam(), "모집");
+        User unverified = userRepository.save(User.builder()
+                .username("unverified")
+                .email("unverified@test.local")
+                .password("password")
+                .name("미인증")
+                .department(Department.MATHEMATICS)
+                .isSchoolVerified(false)
+                .role(Role.USER)
+                .build());
+        SecurityContextHolder.clearContext();
+
+        mockMvc.perform(get(LIST_URL, infoPost.getInfoPostId()).with(loginAs(unverified)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1));
+        mockMvc.perform(get("/api/v1/info-posts/{infoPostId}", infoPost.getInfoPostId())
+                        .with(loginAs(unverified)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("로그인하지 않으면 조회할 수 없다")
+    void listRequiresLogin() throws Exception {
+        SecurityContextHolder.clearContext();
+
+        mockMvc.perform(get(LIST_URL, infoPost.getInfoPostId())).andExpect(status().isUnauthorized());
+    }
+
+    private RequestPostProcessor loginAs(User user) {
+        return authentication(new UsernamePasswordAuthenticationToken(new UserDetailsImpl(user), "", null));
     }
 
     private Team saveTeam() {
