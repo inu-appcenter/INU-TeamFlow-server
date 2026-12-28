@@ -14,7 +14,7 @@ import com.inuteamflow.server.domain.infoPost.repository.InfoPostAttachmentRepos
 import com.inuteamflow.server.domain.infoPost.repository.InfoPostImageRepository;
 import com.inuteamflow.server.domain.infoPost.repository.InfoPostRepository;
 import com.inuteamflow.server.domain.infoPost.repository.InfoPostScrapRepository;
-import com.inuteamflow.server.domain.recruitment.dto.response.RecruitmentSummaryResponse;
+import com.inuteamflow.server.domain.recruitment.dto.response.LinkedRecruitmentResponse;
 import com.inuteamflow.server.domain.recruitment.repository.RecruitmentRepository;
 import com.inuteamflow.server.domain.user.entity.User;
 import com.inuteamflow.server.domain.user.repository.UserRepository;
@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
@@ -234,17 +235,20 @@ public class InfoPostService {
     }
 
     /**
-     * 해당 정보글을 참조하는 모집글 전체 목록을 조회한다.
+     * 해당 정보글을 참조하는 모집글 목록을 페이지 단위로 조회한다. 마감된 모집글도 포함한다.
      *
      * @param infoPostId 조회 기준이 되는 정보글 ID
-     * @return 해당 정보글을 참조하는 모집글 전체 목록 (최신순)
+     * @param pageable 페이지 번호와 크기 (정렬 조건은 무시하고 최신순으로 고정)
+     * @return 해당 정보글을 참조하는 모집글 페이지 (최신순)
      * @throws RestApiException 정보글을 찾을 수 없는 경우
      */
-    public List<RecruitmentSummaryResponse> getRecruitmentsByInfoPost(Long infoPostId) {
+    public Page<LinkedRecruitmentResponse> getRecruitmentsByInfoPost(Long infoPostId, Pageable pageable) {
         InfoPost infoPost = getInfoPostById(infoPostId);
-        return recruitmentRepository.findAllByInfoPostOrderByCreatedAtDesc(infoPost).stream()
-                .map(RecruitmentSummaryResponse::from)
-                .toList();
+        Pageable pageOnly = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
+
+        return recruitmentRepository
+                .findAllByInfoPostOrderByCreatedAtDescRecruitmentIdDesc(infoPost, pageOnly)
+                .map(LinkedRecruitmentResponse::from);
     }
 
     /**

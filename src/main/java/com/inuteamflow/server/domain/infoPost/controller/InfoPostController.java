@@ -7,13 +7,12 @@ import com.inuteamflow.server.domain.infoPost.dto.response.InfoPostSummaryRespon
 import com.inuteamflow.server.domain.infoPost.enums.InfoPostCategory;
 import com.inuteamflow.server.domain.infoPost.enums.InfoPostType;
 import com.inuteamflow.server.domain.infoPost.service.InfoPostService;
-import com.inuteamflow.server.domain.recruitment.dto.response.RecruitmentSummaryResponse;
+import com.inuteamflow.server.domain.recruitment.dto.response.LinkedRecruitmentResponse;
 import com.inuteamflow.server.domain.report.dto.request.ReportRequest;
 import com.inuteamflow.server.domain.report.dto.response.ReportResponse;
 import com.inuteamflow.server.domain.report.service.ReportService;
 import com.inuteamflow.server.domain.user.entity.UserDetailsImpl;
 import jakarta.validation.Valid;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
@@ -83,8 +82,10 @@ public class InfoPostController implements InfoPostControllerDocument {
     }
 
     @GetMapping("/{infoPostId}/recruitments")
-    public ResponseEntity<List<RecruitmentSummaryResponse>> getRecruitmentsByInfoPost(@PathVariable Long infoPostId) {
-        return ResponseEntity.status(HttpStatus.OK).body(infoPostService.getRecruitmentsByInfoPost(infoPostId));
+    public ResponseEntity<Page<LinkedRecruitmentResponse>> getRecruitmentsByInfoPost(
+            @PathVariable Long infoPostId, @ParameterObject @PageableDefault(size = 9) Pageable pageable) {
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(infoPostService.getRecruitmentsByInfoPost(infoPostId, pageable));
     }
 
     @PostMapping("/{infoPostId}/scraps")
