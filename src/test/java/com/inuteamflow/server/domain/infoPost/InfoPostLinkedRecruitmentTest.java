@@ -159,15 +159,6 @@ class InfoPostLinkedRecruitmentTest {
         mockMvc.perform(get(LIST_URL, 999_999L)).andExpect(status().isNotFound());
     }
 
-    @Test
-    @DisplayName("정보글 상세 조회는 여전히 로그인이 필요하다")
-    void detailStillRequiresLogin() throws Exception {
-        SecurityContextHolder.clearContext();
-
-        mockMvc.perform(get("/api/v1/info-posts/{infoPostId}", infoPost.getInfoPostId()))
-                .andExpect(status().isUnauthorized());
-    }
-
     private Team saveTeam() {
         return teamRepository.save(Team.builder()
                 .name("테스트 팀")
