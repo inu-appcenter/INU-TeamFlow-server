@@ -199,9 +199,7 @@ public interface InfoPostControllerDocument {
     ResponseEntity<Void> deleteInfoPost(
             @PathVariable Long infoPostId, @AuthenticationPrincipal UserDetailsImpl userDetails);
 
-    @Operation(
-            summary = "getRecruitmentsByInfoPost",
-            description = "이 정보글을 참조하는 모집글 목록 조회 (페이징, 최신순 고정, 마감 포함, 비로그인 가능)")
+    @Operation(summary = "getRecruitmentsByInfoPost", description = "이 정보글을 참조하는 모집글 목록 조회 (페이징, 최신순 고정, 마감 포함)")
     @ApiResponses({
         @ApiResponse(
                 responseCode = "200",
