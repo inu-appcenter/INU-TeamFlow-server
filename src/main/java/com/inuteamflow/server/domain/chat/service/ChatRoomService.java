@@ -1,5 +1,7 @@
 package com.inuteamflow.server.domain.chat.service;
 
+import com.inuteamflow.server.domain.chat.dto.ChatRoomDeletedEvent;
+import com.inuteamflow.server.domain.chat.dto.ChatRoomMemberRemovedEvent;
 import com.inuteamflow.server.domain.chat.dto.request.ChatReadRequest;
 import com.inuteamflow.server.domain.chat.dto.request.ChatRoomInviteRequest;
 import com.inuteamflow.server.domain.chat.dto.request.DirectChatRoomCreateRequest;
@@ -26,6 +28,7 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
@@ -53,6 +56,7 @@ public class ChatRoomService {
     private final SimpMessagingTemplate messagingTemplate;
     private final ChatMessageService chatMessageService;
     private final TeamRepository teamRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     // =========================================================================
     // ============================= 주요 서비스 기능 =============================
@@ -420,6 +424,9 @@ public class ChatRoomService {
             chatRoomMemberRepository.findByChatRoomAndUser(chatRoom, user).ifPresent(member -> {
                 chatRoomMemberRepository.delete(member);
 
+                eventPublisher.publishEvent(
+                        new ChatRoomMemberRemovedEvent(chatRoom.getChatRoomId(), List.of(user.getUsername())));
+
                 if (chatRoom.getChatRoomType() == ChatRoomType.GROUP
                         && !chatRoomMemberRepository.existsByChatRoom(chatRoom)) {
                     chatMessageRepository.deleteByChatRoom(chatRoom);
@@ -439,6 +446,7 @@ public class ChatRoomService {
     @Transactional
     public void deleteAllChatRoomsForTeam(Team team) {
         for (ChatRoom chatRoom : chatRoomRepository.findAllByTeam(team)) {
+            eventPublisher.publishEvent(new ChatRoomDeletedEvent(chatRoom.getChatRoomId()));
             chatRoomMemberRepository.deleteByChatRoom(chatRoom);
             chatMessageRepository.deleteByChatRoom(chatRoom);
             chatRoomRepository.delete(chatRoom);
@@ -547,6 +555,8 @@ public class ChatRoomService {
         ChatRoomMember member = getMemberOrThrow(chatRoom, user);
 
         chatRoomMemberRepository.delete(member);
+
+        eventPublisher.publishEvent(new ChatRoomMemberRemovedEvent(roomId, List.of(user.getUsername())));
 
         if (!chatRoomMemberRepository.existsByChatRoom(chatRoom)) {
             chatMessageRepository.deleteByChatRoom(chatRoom);
