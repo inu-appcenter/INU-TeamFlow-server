@@ -33,7 +33,8 @@ public interface RecruitmentRepository extends JpaRepository<Recruitment, Long> 
 
     List<Recruitment> findAllByTeam(Team team);
 
-    List<Recruitment> findAllByInfoPostOrderByCreatedAtDesc(InfoPost infoPost);
+    // 생성 시각이 같으면 ID 역순으로 페이지 경계를 고정한다.
+    Page<Recruitment> findAllByInfoPostOrderByCreatedAtDescRecruitmentIdDesc(InfoPost infoPost, Pageable pageable);
 
     long countByInfoPost(InfoPost infoPost);
 
