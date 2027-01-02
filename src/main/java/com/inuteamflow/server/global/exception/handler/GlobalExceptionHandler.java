@@ -5,6 +5,7 @@ import com.inuteamflow.server.global.exception.error.ErrorCode;
 import com.inuteamflow.server.global.exception.error.ErrorResponse;
 import com.inuteamflow.server.global.exception.error.RestApiException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -38,8 +39,12 @@ public class GlobalExceptionHandler {
                     errorCode.getHttpStatus().value(),
                     errorCode.getMessage());
         }
-        return ResponseEntity.status(errorCode.getHttpStatus())
-                .body(ErrorResponse.create(errorCode.getCode(), e.getMessage()));
+
+        ResponseEntity.BodyBuilder response = ResponseEntity.status(errorCode.getHttpStatus());
+        if (e.getRetryAfterSeconds() != null) {
+            response.header(HttpHeaders.RETRY_AFTER, String.valueOf(e.getRetryAfterSeconds()));
+        }
+        return response.body(ErrorResponse.create(errorCode.getCode(), e.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
