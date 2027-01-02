@@ -22,6 +22,10 @@ public enum CustomErrorCode implements ErrorCode {
     USER_STUDENT_NUMBER_CONFLICT(HttpStatus.CONFLICT, 409, "이미 다른 계정에 연결된 학번입니다."),
     USER_SCHOOL_ALREADY_VERIFIED(HttpStatus.CONFLICT, 409, "이미 학교 인증이 된 계정입니다."),
 
+    // 본인 확인 관련 에러
+    VERIFICATION_SIGNUP_TOKEN_INVALID(HttpStatus.GONE, 410, "이메일 인증 시간이 지났어요. 다시 인증해 주세요"),
+    VERIFICATION_RESET_PASSWORD_TOKEN_INVALID(HttpStatus.GONE, 410, "인증 시간이 지났어요. 처음부터 다시 해 주세요"),
+
     // JWT 인증 에러
     AUTH_UNAUTHORIZED(HttpStatus.UNAUTHORIZED, 401, "인증이 필요합니다."),
     JWT_INVALID(HttpStatus.UNAUTHORIZED, 401, "유효하지 않은 토큰입니다."),
